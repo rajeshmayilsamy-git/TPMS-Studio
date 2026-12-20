@@ -125,7 +125,7 @@ def write_fluent_volume(path, nodes, cells, bfaces, bzone, zone_names, bc=None, 
     etype = {4: 2, 8: 4}[cells.shape[1]]           # Fluent element type: 2 = tet, 4 = hex
     nF = len(inn) + sum(len(v[0]) for v in bound.values())
     with open(path, "w") as fh:
-        fh.write('(0 "TPMS Portable fluent mesh")\n(2 3)\n')
+        fh.write('(0 "TPMS Studio fluent mesh")\n(2 3)\n')
         fh.write(f"(10 (0 1 {nN:x} 0 3))\n(12 (0 1 {nC:x} 0))\n(13 (0 1 {nF:x} 0))\n")
         fh.write(f"(10 (1 1 {nN:x} 1 3)(\n")
         np.savetxt(fh, np.asarray(nodes) * scale, fmt="%.10e")
@@ -155,7 +155,7 @@ def write_fluent_surface(path, mesh, bc=None, scale=1e-3, log=print):
     used = [i for i in range(len(mesh.names)) if np.any(Z == i)]
     nF = len(F)
     with open(path, "w") as fh:
-        fh.write('(0 "TPMS Portable fluent surface mesh")\n(2 3)\n')
+        fh.write('(0 "TPMS Studio fluent surface mesh")\n(2 3)\n')
         fh.write(f"(10 (0 1 {len(V):x} 0 3))\n(13 (0 1 {nF:x} 0))\n")
         fh.write(f"(10 (1 1 {len(V):x} 1 3)(\n")
         np.savetxt(fh, V * scale, fmt="%.10e")

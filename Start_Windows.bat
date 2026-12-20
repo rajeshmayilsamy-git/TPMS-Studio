@@ -1,12 +1,12 @@
 @echo off
-rem Starts TPMS Portable. With the folder "program" no installation is needed.
+rem Starts TPMS Studio. With the folder "program" no installation is needed.
 cd /d "%~dp0"
-if exist "program\TPMS_Portable.exe" (
-  start "" "program\TPMS_Portable.exe"
+if exist "program\TPMS_Studio.exe" (
+  start "" "program\TPMS_Studio.exe"
   exit /b 0
 )
 rem No packed program here: run the source with a private Python environment (needs Python 3.10+ and internet once).
-set "ENVDIR=%LOCALAPPDATA%\TPMS_Portable_env"
+set "ENVDIR=%LOCALAPPDATA%\TPMS_Studio_env"
 if not exist "%ENVDIR%\ready.txt" (
   echo First start: downloading the needed packages. This takes a few minutes.
   py -3 -m venv "%ENVDIR%" 2>nul || python -m venv "%ENVDIR%" || goto nopython

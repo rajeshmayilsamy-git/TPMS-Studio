@@ -1,4 +1,4 @@
-# TPMS Portable
+# TPMS Studio
 
 Makes gyroid and other lattice geometries, and turns them into clean CAD (STEP), a surface mesh and a volume mesh.
 Works without Ansys. If Ansys Fluent is on the computer, it can also be used for the meshing.
@@ -60,13 +60,13 @@ Zones: `inlet`, `outlet`, `wall_domain`, `wall_lattice`.
 
 ## Check a new computer
 
-`program\TPMS_Portable.exe --selftest C:\temp\test` presses every button once and writes `selftest.txt` with PASS or FAIL.
+`program\TPMS_Studio.exe --selftest C:\temp\test` presses every button once and writes `selftest.txt` with PASS or FAIL.
 
 ## Build the Windows program again
 
     python -m venv env
     env\Scripts\pip install -r build_tools\tested_versions.txt
-    env\Scripts\python -m PyInstaller --distpath . build_tools\tpms_portable.spec
+    env\Scripts\python -m PyInstaller --distpath . build_tools\tpms_studio.spec
 
 ## Tested (December 2026, Windows 11, Gmsh 4.15.2, Fluent 2024 R1)
 

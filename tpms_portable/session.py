@@ -30,7 +30,7 @@ FM_FILL = {"fm-poly": "poly", "fm-polyhex": "poly-hexcore"}
 
 def default_folder():
     docs = os.path.join(os.path.expanduser("~"), "Documents")
-    return os.path.join(docs if os.path.isdir(docs) else os.path.expanduser("~"), "TPMS_Portable")
+    return os.path.join(docs if os.path.isdir(docs) else os.path.expanduser("~"), "TPMS_Studio")
 
 
 def no_progress(f, m=""):

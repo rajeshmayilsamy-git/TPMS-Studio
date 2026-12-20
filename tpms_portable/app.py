@@ -67,7 +67,7 @@ def combo(items):
 class Window(QtWidgets.QMainWindow):
     def __init__(self, folder=None):
         super().__init__()
-        self.setWindowTitle(f"TPMS Portable {__version__}")
+        self.setWindowTitle(f"TPMS Studio {__version__}")
         self.resize(1360, 860)
         self.job = None
         self.stale = False

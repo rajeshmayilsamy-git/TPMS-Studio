@@ -17,6 +17,6 @@ def ana(f):
     return Analysis([os.path.join(SPECPATH, f)], pathex=[root], binaries=binaries, datas=datas,
                     hiddenimports=hidden, excludes=skip, noarchive=False)
 a, c = ana("launch.py"), ana("launch_cli.py")
-win = EXE(PYZ(a.pure), a.scripts, [], exclude_binaries=True, name="TPMS_Portable", console=False, upx=False)
+win = EXE(PYZ(a.pure), a.scripts, [], exclude_binaries=True, name="TPMS_Studio", console=False, upx=False)
 cli = EXE(PYZ(c.pure), c.scripts, [], exclude_binaries=True, name="tpms_cli", console=True, upx=False)
 COLLECT(win, a.binaries, a.datas, cli, c.binaries, c.datas, name="program", upx=False)

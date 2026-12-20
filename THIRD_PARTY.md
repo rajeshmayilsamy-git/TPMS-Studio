@@ -1,6 +1,6 @@
 # Libraries used
 
-TPMS Portable is under the GNU GPL, version 3 (see `LICENSE`). The packed Windows program in the Releases zip also
+TPMS Studio is under the GNU GPL, version 3 (see `LICENSE`). The packed Windows program in the Releases zip also
 contains the libraries below, unchanged. Each keeps its own licence. The licence texts are in the folder `licenses`.
 
 | Library | Used for | Licence |

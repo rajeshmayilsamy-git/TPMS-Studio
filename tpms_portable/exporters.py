@@ -25,7 +25,7 @@ def _write_stl_binary(path, V, F):
     rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])
     rec["n"], rec["v"] = n, t
     with open(path, "wb") as fh:
-        fh.write(b"TPMS Portable".ljust(80, b" "))
+        fh.write(b"TPMS Studio".ljust(80, b" "))
         fh.write(np.uint32(len(F)).tobytes())
         fh.write(rec.tobytes())
 
@@ -75,7 +75,7 @@ def export_nastran(mesh, path, axis="z"):
     ANSA and HyperMesh read the PIDs as separate parts/properties."""
     V = permute(mesh.V, axis)
     with open(path, "w") as fh:
-        fh.write("$ TPMS Portable surface mesh, units mm\nBEGIN BULK\n")
+        fh.write("$ TPMS Studio surface mesh, units mm\nBEGIN BULK\n")
         for i, name in enumerate(mesh.names):
             if np.any(mesh.Z == i):
                 fh.write(f"$ANSA_NAME;{i + 1};PSHELL;~\n${name}\n")
@@ -92,7 +92,7 @@ def export_nastran(mesh, path, axis="z"):
 def export_obj(mesh, path, axis="z"):
     V = permute(mesh.V, axis)
     with open(path, "w") as fh:
-        fh.write("# TPMS Portable\n")
+        fh.write("# TPMS Studio\n")
         np.savetxt(fh, V, fmt="v %.9g %.9g %.9g")
         for i, name in enumerate(mesh.names):
             F = mesh.F[mesh.Z == i]
