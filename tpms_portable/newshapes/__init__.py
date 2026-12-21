@@ -1,4 +1,4 @@
-"""50 new lattice shapes (December 2026): blends, position hybrids, new formulas, warped and combined.
+"""42 new lattice shapes (December 2026): blends, position hybrids, new formulas, warped and combined.
 
 Each shape is a field f(X, Y, Z) in cell radians, like the six TPMS in core.py, with the same rule:
 sheet = solid where |f| < t, network = solid where f > c. Kind names are "new_A01" ... "new_E10".
@@ -16,18 +16,18 @@ import numpy as np
 from . import family_A_blends, family_B_hybrids, family_C_fourier, family_D_warped, family_E_combos
 
 FAMILIES = dict(A="Blends", B="Changes with position", C="New formulas", D="Warped", E="Combined")
+# Taken out after the tests: walls too thin for a sound mesh, much closed-off space, or Gmsh could not fill them.
+REMOVED = {"A03", "B05", "B06", "B07", "C01", "C03", "C10", "E08"}
 SHAPES = {}
 _screen = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "screening.json")))
 for _m in (family_A_blends, family_B_hybrids, family_C_fourier, family_D_warped, family_E_combos):
     for _s in _m.SHAPES:
+        if _s["id"] in REMOVED:
+            continue
         _k = "new_" + _s["id"]
         SHAPES[_k] = dict(id=_s["id"], name=_s["name"], idea=_s["idea"], f=_s["f"],
                           cells=tuple(_s.get("cells", (2, 2, 2))), **_screen[_s["id"]])
 KINDS = list(SHAPES)
-# Sheet forms taken out after the tests (tube 20 mm, cell 10 mm, 75 %). Their network form is fine and stays.
-_THIN, _CLOSED = "walls too thin for a sound mesh", "a large part of the open space is closed off"
-NO_SHEET = dict(A03=_CLOSED, B05="Gmsh could not fill it at the test size", B06=_THIN, B07=_THIN, C01=_THIN,
-                C03=_CLOSED + ", " + _THIN, C10=_CLOSED, E08=_THIN)
 # results of the app test (run_matrix.py): {"A01_sheet": {"cad": bool, "mesh": bool}, ...}
 try:
     TESTS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "app_tests.json")))
@@ -41,21 +41,9 @@ def is_new(kind):
     return kind in SHAPES
 
 
-def forms(kind):
-    """The forms offered for this lattice."""
-    return ("network",) if is_new(kind) and SHAPES[kind]["id"] in NO_SHEET else ("sheet", "network")
-
-
-def check_form(kind, form):
-    if form not in forms(kind):
-        i = SHAPES[kind]["id"]
-        raise ValueError(f"{i} has no sheet form: it was taken out after the tests ({NO_SHEET[i]}). "
-                         "Use the network form.")
-
-
 def label(kind):
     s = SHAPES[kind]
-    return f"{s['id']}  {s['name']}" + ("" if "sheet" in forms(kind) else "  (network only)")
+    return f"{s['id']}  {s['name']}"
 
 
 def evaluate(kind, X, Y, Z, grad=True):

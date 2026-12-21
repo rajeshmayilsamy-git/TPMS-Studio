@@ -156,6 +156,8 @@ class Project:
         for k in ("export_axis", "mri_voxel"):
             if k in d:
                 setattr(p, k, d[k])
+        if p.tpms.kind not in LATTICE_TYPES:
+            raise ValueError(f"this project uses the lattice {p.tpms.kind}, which this version does not have")
         return p
 
     @staticmethod
@@ -199,7 +201,6 @@ def sync_anchor(p):
     """New shapes that change with position: put their design block on the duct axis and in the middle
     of the lattice length. No effect on the other lattices."""
     tp = p.tpms
-    newshapes.check_form(tp.kind, tp.form)
     tp.anchor = (newshapes.anchor(tp.kind, tp.cell, get_region(p.shape).L) if is_new(tp.kind)
                  else [0.0, 0.0, 0.0])
     return p

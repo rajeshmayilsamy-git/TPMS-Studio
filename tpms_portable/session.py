@@ -15,7 +15,7 @@ from . import fluent_io as fio
 from .core import Project, build_geometry, get_region
 from .edition import FOLDER, GEOMETRY_ONLY
 from .meshtools import ZonedMesh, collapse_bad_triangles, find_self_intersections, funique, triangle_quality
-from .volume import orthogonal_quality, run_subprocess
+from .volume import inside_out, orthogonal_quality, run_subprocess
 from .worker import run_worker, stop_workers
 
 SURFACE_METHODS = {"fast": "Fast (voxel surface, no extra software)",
@@ -251,7 +251,11 @@ class Session:
                       cells_below_0_01=low, volume_error_pct=100 * (got / want - 1))
             st["summary"] = (f"{len(v['cells']):,} tetrahedra, min orthogonal quality {oq.min():.4f} (Fluent's measure), "
                              f"99 % above {np.percentile(oq, 1):.2f}, volume {st['volume_error_pct']:+.3f} %")
-            if low:
+            st["cells_inside_out"] = inside_out(v["nodes"], v["cells"])
+            if st["cells_inside_out"]:
+                st["warning"] = (f"{st['cells_inside_out']} cell(s) are inside out: this mesh is not fit to solve. "
+                                 "Try another triangle size.")
+            elif low:
                 st["warning"] = (f"{low} flat cell(s) below 0.01 where the lattice meets the wall. In Fluent, convert "
                                  "the mesh to polyhedra first: /mesh/polyhedra/convert-domain")
         else:

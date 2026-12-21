@@ -18,7 +18,7 @@ Windows may show "Windows protected your PC" the first time, because the program
 
 1. **Geometry.** Lattice, sheet or network, cell size, porosity, and the shape: round tube, rectangular duct,
    ring, or a sphere in a box. The preview follows every change.
-   Lattices: gyroid, diamond, Schwarz P, IWP, Neovius, lidinoid, six strut lattices, and 50 new shapes
+   Lattices: gyroid, diamond, Schwarz P, IWP, Neovius, lidinoid, six strut lattices, and 42 new shapes
    (blends, shapes that change along the duct, new formulas, warped and combined lattices). Hover over a new
    shape in the list to read what it is. The window says whether clean CAD worked for it in the tests.
 2. **Clean CAD.** Writes `lattice.step` and `fluid.step`: smooth faces, closed solids, millimetres.
@@ -35,11 +35,10 @@ Windows may show "Windows protected your PC" the first time, because the program
 
 - Clean CAD is refused where the surface is about to pinch (very thin necks). Change the porosity, or use the STL.
 - Clean CAD is for the surface lattices (TPMS and the new shapes). Strut lattices: STL only.
-- New shapes: 43 of 92 cases (42 shapes as sheet and network, 8 as network only) give clean CAD in the tests. The rest have detail too fine
+- New shapes: 41 of 84 cases (42 shapes, sheet and network) give clean CAD in the tests. The rest have detail too fine
   for the patches and stop with a message; the STL still works. The porosity of a new shape is set over its whole
   design block, so in a tube it is usually about 1 point off, and up to 4. The results show the real value.
-- 8 of the 50 new shapes come as network only: their sheet form had walls too thin, or closed off a large part of the
-  open space. The program warns about both if it happens with other settings.
+- The program warns when walls are too thin for the triangle size, and when part of the open space is closed off.
 - CAD time grows faster than the size: about 30 s for a 20 x 20 mm tube with 10 mm cells, several minutes for
   larger ones or for the more complex new shapes.
 
@@ -64,7 +63,7 @@ Windows may show "Windows protected your PC" the first time, because the program
 | What | Result |
 |---|---|
 | Clean CAD, 6 TPMS types, sheet and network | works, within 1 to 8 micrometres, porosity equal to the formula within 0.2 % |
-| 50 new shapes, sheet and network (92 cases) | 43 give clean CAD, all give a closed STL |
+| 42 new shapes, sheet and network (84 cases) | 41 give clean CAD, all give a closed STL |
 | Self-test, source code and packed Windows program | geometry, clean CAD, save: all pass |
 
 Not tested: Linux and Mac, a second physical computer, SolidWorks.

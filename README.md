@@ -33,19 +33,20 @@ Zones: `inlet`, `outlet`, `wall_domain`, `wall_lattice`.
 
 ## New shapes (experimental)
 
-The Lattice list also has 50 new shapes, at the bottom in five families (A to E): blends of two TPMS, hybrids that
+The Lattice list also has 42 new shapes, at the bottom in five families (A to E): blends of two TPMS, hybrids that
 change from one type to another along the flow, Fourier mixes, warped (bent or twisted) cells, and combinations.
 Hover over a name to see the idea. After you pick one, the info line says how it did in the tests.
 
-- Each one was tested in a 20 mm tube, cell 10 mm, 75 % porosity. 42 shapes come as sheet and network, 8 as network only
-  (92 cases).
-- The sheet form of A03, B05, B06, B07, C01, C03, C10 and E08 was taken out: walls too thin for a sound mesh, or a large
-  part of the open space closed off.
-- All 92 give a closed fast surface and a Gmsh volume mesh.
-- 43 of 92 give clean CAD. The others have detail too fine for the smooth patches, so clean CAD stops with a message.
+- Each one was tested in a 20 mm tube, cell 10 mm, 75 % porosity, sheet and network (84 cases).
+- All 84 give a closed fast surface and a Gmsh volume mesh without inside-out cells. Gmsh's fast mesher (HXT) sometimes
+  crashes or turns a few cells inside out (seen on E07, B01 and E09 networks). The program notices and meshes again with
+  Gmsh's Delaunay mesher, which is slower.
+- 41 of 84 give clean CAD. The others have detail too fine for the smooth patches, so clean CAD stops with a message.
   Use the fast surface for those, or try another porosity or cell size.
 - The program warns when walls are too thin for the triangle size, and when more than 1 % of the open space is closed off
-  (2 % or less in these 92 cases). In B07 network 25 % of the open space is a dead end.
+  (2 % or less in these 84 cases).
+- Eight more shapes (A03, B05, B06, B07, C01, C03, C10, E08) were taken out because their sheet form did not mesh
+  properly or closed off a large part of the open space. So the numbering has gaps.
 - A05, C09 and E05 networks come out as separate lattice pieces.
 - The porosity is set over the whole design block of the shape. The tube cuts only part of it, so the porosity you get
   is usually about 1 point off, and up to 4. The results show the real value.
@@ -101,13 +102,13 @@ Cell 10 mm, shapes of 15 to 25 mm, porosity 60 to 85 %. Also a gyroid tube 25 x 
 | `lattice.step` and `fluid.step` in SpaceClaim 2024 R1 | open as closed solids with the same volume |
 | Fluent poly, 3 prism layers | min orthogonal quality 0.03 to 0.10 |
 | Fluent poly-hexcore, 3 prism layers | 0.11 |
-| 50 new shapes, sheet and network (92 cases) | 92 mesh with Gmsh, 43 give clean CAD |
+| 42 new shapes, sheet and network (84 cases) | 84 mesh with Gmsh, 41 give clean CAD |
 | New shapes A08 sheet and D03 network, Fluent poly | 425,190 and 297,536 cells, min orthogonal quality 0.066 and 0.065 |
 | Packed Windows program, no Python, folder name with spaces and accents | all steps pass, with and without Fluent meshing |
 
 Not tested: Linux and Mac, a second physical computer, other Ansys versions, SolidWorks, larger lattices as clean
 CAD, a converged flow solution on these meshes,
-the other 48 new shapes in Fluent Meshing.
+the other 40 new shapes in Fluent Meshing.
 
 ## Licence
 

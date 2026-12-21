@@ -18,6 +18,10 @@ def worker_command(name, args):
     return [sys.executable, "-m", "tpms_portable", "--worker", name, *args], env, root
 
 
+class WorkerCrash(RuntimeError):
+    """The child process died inside a library (memory error), it did not stop with a message of its own."""
+
+
 def run_worker(name, args, log=print, progress=None):
     cmd, env, cwd = worker_command(name, args)
     env = dict(env or os.environ, PYTHONIOENCODING="utf-8")
@@ -42,6 +46,8 @@ def run_worker(name, args, log=print, progress=None):
     finally:
         _running.remove(proc)
     if proc.returncode:
+        if proc.returncode >= 0xC0000000 or proc.returncode in (-4, -6, -7, -8, -11):
+            raise WorkerCrash(f"Gmsh crashed (exit code {proc.returncode})")
         errs = [l for l in tail if "Error" in l or "error" in l]
         raise RuntimeError((errs or tail or [f"exit code {proc.returncode}"])[-1])
 

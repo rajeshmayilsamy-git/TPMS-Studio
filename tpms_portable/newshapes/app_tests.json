@@ -21,11 +21,6 @@
   "mesh": true,
   "notes": []
  },
- "A03_network": {
-  "cad": true,
-  "mesh": true,
-  "notes": []
- },
  "A04_sheet": {
   "cad": true,
   "mesh": true,
@@ -140,23 +135,6 @@
   "mesh": true,
   "notes": []
  },
- "B05_network": {
-  "cad": false,
-  "mesh": true,
-  "notes": []
- },
- "B06_network": {
-  "cad": false,
-  "mesh": true,
-  "notes": []
- },
- "B07_network": {
-  "cad": false,
-  "mesh": true,
-  "notes": [
-   "25 % of the open space is a dead end (open to the inlet or the outlet only)"
-  ]
- },
  "B08_sheet": {
   "cad": false,
   "mesh": true,
@@ -187,11 +165,6 @@
   "mesh": true,
   "notes": []
  },
- "C01_network": {
-  "cad": false,
-  "mesh": true,
-  "notes": []
- },
  "C02_sheet": {
   "cad": true,
   "mesh": true,
@@ -201,11 +174,6 @@
  },
  "C02_network": {
   "cad": true,
-  "mesh": true,
-  "notes": []
- },
- "C03_network": {
-  "cad": false,
   "mesh": true,
   "notes": []
  },
@@ -272,11 +240,6 @@
   "notes": [
    "lattice is 5 separate solids"
   ]
- },
- "C10_network": {
-  "cad": true,
-  "mesh": true,
-  "notes": []
  },
  "D01_sheet": {
   "cad": true,
@@ -448,11 +411,6 @@
   "notes": []
  },
  "E07_network": {
-  "cad": false,
-  "mesh": true,
-  "notes": []
- },
- "E08_network": {
   "cad": false,
   "mesh": true,
   "notes": []

@@ -11,7 +11,7 @@ import time
 
 import numpy as np
 
-from .worker import run_worker
+from .worker import WorkerCrash, run_worker
 
 
 def _shell_volumes(V, F, shells):
@@ -168,13 +168,40 @@ def run_subprocess(V, F, Z, names, params, log=print, workdir=None):
     fout = os.path.join(workdir, "volume_out.npz")
     fpar = os.path.join(workdir, "params.json")
     np.savez(fin, V=V, F=F, Z=Z, names=np.array(names))
-    with open(fpar, "w") as fh:
-        json.dump(params, fh)
-    run_worker("volume", [fin, fout, fpar], log)
-    with np.load(fout) as d:
-        out = {k: d[k] for k in d.files}
+    # Gmsh's HXT mesher sometimes crashes (tested: new shape E07 network), or leaves a few cells inside out
+    # (B01 and E09 network). Its Delaunay mesher is slower but did neither in the tests.
+    tries = [params]
+    if params.get("algorithm", "hxt") != "delaunay":
+        tries.append(dict(params, algorithm="delaunay"))
+    out = None
+    for i, par in enumerate(tries):
+        last = i == len(tries) - 1
+        with open(fpar, "w") as fh:
+            json.dump(par, fh)
+        try:
+            run_worker("volume", [fin, fout, fpar], log)
+        except WorkerCrash as e:
+            if last and out is None:
+                raise RuntimeError("Gmsh crashed on this surface. Try another triangle size.") from e
+            if not last:
+                log(f"[volume] {e}, trying again with the Delaunay mesher")
+            continue
+        with np.load(fout) as d:
+            new = {k: d[k] for k in d.files}
+        bad = inside_out(new["nodes"], new["tets"])
+        if out is None or bad < inside_out(out["nodes"], out["tets"]):
+            out = new
+        if not bad:
+            break
+        log(f"[volume] {bad} cell(s) are inside out" + ("" if last else ", trying again with the Delaunay mesher"))
     shutil.rmtree(workdir, ignore_errors=True)
     return out
+
+
+def inside_out(nodes, tets):
+    """Number of tets with the opposite orientation to the rest: a solver does not accept them."""
+    v = tet_quality(nodes, tets)
+    return int(np.sum(v * np.sign(np.median(v)) < 0))
 
 
 def tet_quality(nodes, tets):
