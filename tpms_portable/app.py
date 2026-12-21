@@ -16,6 +16,8 @@ from .core import (Project, estimate_grid, get_region, pinch_warning, porosity_o
                    solve_level_for_porosity)
 from .session import MESH_TYPES, SURFACE_METHODS, Session, default_folder
 from .struts import is_strut
+from . import newshapes
+from .edition import GEOMETRY_ONLY, NAME
 
 KINDS = {"gyroid": "Gyroid", "diamond": "Diamond", "schwarz_p": "Schwarz P", "iwp": "IWP", "neovius": "Neovius",
          "lidinoid": "Lidinoid", "strut_kelvin": "Struts: Kelvin (foam)", "strut_octet": "Struts: octet",
@@ -46,6 +48,24 @@ class Job(QtCore.QThread):
             self.failed.emit("Unexpected error, details are in the log.")
 
 
+class NoWheel(QtCore.QObject):
+    """Scrolling the panel must not change the number or list under the mouse: hand the wheel to the panel."""
+    def eventFilter(self, obj, e):
+        if e.type() == QtCore.QEvent.Wheel:
+            e.ignore()
+            return True
+        return False
+
+
+class NoInput(QtCore.QObject):
+    """The self-test must not depend on somebody touching the mouse or keyboard meanwhile."""
+    TYPES = {QtCore.QEvent.Wheel, QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonRelease,
+             QtCore.QEvent.MouseButtonDblClick, QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease}
+
+    def eventFilter(self, obj, e):
+        return e.type() in self.TYPES and e.spontaneous()
+
+
 def spin(v, lo, hi, step, dec=2, suffix=" mm"):
     s = QtWidgets.QDoubleSpinBox()
     s.setDecimals(dec)
@@ -64,10 +84,42 @@ def combo(items):
     return c
 
 
+def kind_combo():
+    """The six TPMS and the struts, then the 50 new shapes by family, each with its idea as a tooltip."""
+    c = combo(KINDS)
+    c.setMaxVisibleItems(30)
+    for fam, title in newshapes.FAMILIES.items():
+        c.insertSeparator(c.count())
+        c.addItem(f"New {fam}: {title}")
+        c.model().item(c.count() - 1).setEnabled(False)
+        for k, s in newshapes.SHAPES.items():
+            if s["id"][0] == fam:
+                c.addItem("   " + newshapes.label(k), k)
+                c.setItemData(c.count() - 1, s["idea"], QtCore.Qt.ToolTipRole)
+    return c
+
+
+def new_shape_note(kind, form):
+    """One or two lines on a new shape: what it is, and what the tests showed for this form."""
+    s = newshapes.SHAPES[kind]
+    t = newshapes.TESTS.get(f"{s['id']}_{form}", {})
+    if not t:
+        cad = ""
+    elif t.get("cad"):
+        cad = "Test (tube 20 mm, cell 10 mm, 75 %): clean CAD worked."
+    else:
+        cad = ("Test (tube 20 mm, cell 10 mm, 75 %): clean CAD was refused (detail too fine for the patches), "
+               "the fast surface meshed. Another porosity may work." if t.get("mesh") else
+               "Test (tube 20 mm, cell 10 mm, 75 %): meshing failed.")
+    if t.get("notes"):
+        cad += " Note: " + "; ".join(t["notes"]) + "."
+    return f"{s['name']}: {s['idea']}<br>{cad}"
+
+
 class Window(QtWidgets.QMainWindow):
     def __init__(self, folder=None):
         super().__init__()
-        self.setWindowTitle(f"TPMS Studio {__version__}")
+        self.setWindowTitle(f"{NAME} {__version__}")
         self.resize(1360, 860)
         self.job = None
         self.stale = False
@@ -88,7 +140,7 @@ class Window(QtWidgets.QMainWindow):
 
         # 1 geometry
         g, f = self._group("1  Geometry")
-        self.kind = combo(KINDS)
+        self.kind = kind_combo()
         self.form = combo({"sheet": "Sheet (thin wall)", "network": "Network (solid on one side)"})
         self.cell = spin(10, 0.5, 500, 0.5)
         self.por = spin(75, 5, 97, 1, 1, " %")
@@ -125,6 +177,7 @@ class Window(QtWidgets.QMainWindow):
 
         # 3 surface
         g, f = self._group("3  Surface mesh")
+        g.setVisible(not GEOMETRY_ONLY)
         self.surf = combo(SURFACE_METHODS)
         self.ssize = spin(0.5, 0.02, 20, 0.05, 3)
         f.addRow("Made with", self.surf)
@@ -135,6 +188,7 @@ class Window(QtWidgets.QMainWindow):
 
         # 4 volume
         g, f = self._group("4  Volume mesh")
+        g.setVisible(not GEOMETRY_ONLY)
         self.vtype = combo(MESH_TYPES)
         self.vmax = spin(1.0, 0.05, 50, 0.1)
         self.layers = QtWidgets.QSpinBox()
@@ -152,7 +206,7 @@ class Window(QtWidgets.QMainWindow):
         L.addWidget(g)
 
         # 5 export
-        g, f = self._group("5  Save files")
+        g, f = self._group("3  Save files" if GEOMETRY_ONLY else "5  Save files")
         self.folder = QtWidgets.QLineEdit(self.s.folder)
         pick = QtWidgets.QPushButton("...")
         pick.setFixedWidth(32)
@@ -164,7 +218,8 @@ class Window(QtWidgets.QMainWindow):
         self.axis = combo({"z": "z", "x": "x", "y": "y"})
         self.units = combo({"m": "metres", "mm": "millimetres"})
         f.addRow("Flow direction", self.axis)
-        f.addRow("Fluent file units", self.units)
+        if not GEOMETRY_ONLY:
+            f.addRow("Fluent file units", self.units)
         self.b_save = self._button(f, "Save all files", self.do_export)
         b = QtWidgets.QPushButton("Open folder")
         b.clicked.connect(self._open_folder)
@@ -178,12 +233,14 @@ class Window(QtWidgets.QMainWindow):
         self.fl_root = QtWidgets.QLineEdit()
         self.fl_root.setPlaceholderText("only if Fluent is not found by itself")
         self.fl_root.editingFinished.connect(self._fluent_status)
-        f.addRow(self.fl_info)
-        f.addRow("Ansys folder", self.fl_root)
+        if not GEOMETRY_ONLY:
+            f.addRow(self.fl_info)
+            f.addRow("Ansys folder", self.fl_root)
         self.threads = QtWidgets.QSpinBox()
         self.threads.setRange(1, max(1, os.cpu_count() or 1))
         self.threads.setValue(min(4, os.cpu_count() or 1))
-        f.addRow("Gmsh threads", self.threads)
+        if not GEOMETRY_ONLY:                    # Gmsh is only used for the volume mesh
+            f.addRow("Gmsh threads", self.threads)
         row = QtWidgets.QHBoxLayout()
         for t, fn in (("Open project", self.open_project), ("Save project", self.save_project)):
             b = QtWidgets.QPushButton(t)
@@ -251,6 +308,9 @@ class Window(QtWidgets.QMainWindow):
         main.addWidget(right)
         main.setStretchFactor(1, 1)
         self.setCentralWidget(main)
+        self.no_wheel = NoWheel(self)
+        for wdg in left.findChildren(QtWidgets.QAbstractSpinBox) + left.findChildren(QtWidgets.QComboBox):
+            wdg.installEventFilter(self.no_wheel)
 
         self.kind.currentIndexChanged.connect(self._kind_changed)
         self.shape.currentIndexChanged.connect(self._shape_changed)
@@ -288,7 +348,7 @@ class Window(QtWidgets.QMainWindow):
         self.changed()
 
     def _fluent_status(self):
-        exe = fio.find_fluent(self.fl_root.text().strip())
+        exe = None if GEOMETRY_ONLY else fio.find_fluent(self.fl_root.text().strip())
         self.has_fluent = bool(exe)
         self.fl_info.setText(f"Ansys Fluent found ({fio.fluent_version(exe)})." if exe else
                              "Ansys Fluent not found: the Fluent options are off. All Gmsh options work without it.")
@@ -394,6 +454,8 @@ class Window(QtWidgets.QMainWindow):
         t = p.tpms
         n = estimate_grid(p)[3] / 1e6
         txt = f"Strut diameter {2 * t.level * min(t.cell):.2f} mm" if is_strut(t.kind) else f"Level t = {t.level:.3f}"
+        if newshapes.is_new(t.kind):
+            txt += "<br><span style='color:#555'>" + new_shape_note(t.kind, t.form) + "</span>"
         warn = [pinch_warning(t)]
         if n > p.mesh.max_points / 1e6:
             warn.append(f"{n:.0f} M grid points is too many: use a larger triangle size.")
@@ -500,7 +562,7 @@ class Window(QtWidgets.QMainWindow):
     def _set_views(self, want):
         items = {"preview": "Preview"}
         if self.s.geo is not None and not self.stale:
-            items["surface"] = "Surface mesh (fluid)"
+            items["surface"] = "Fluid (fast surface)" if GEOMETRY_ONLY else "Surface mesh (fluid)"
             items["lattice"] = "Lattice"
             if self.s.cad:
                 items["cad"] = "Clean CAD faces"
@@ -588,6 +650,7 @@ class Window(QtWidgets.QMainWindow):
             out += [f"Geometry      porosity {100 * m['porosity_mesh']:.1f} %, wall {m['wall_thickness_mm']['median']:.2f} mm, "
                     f"largest channel {m['channel_diameter_mm']['max']:.2f} mm, hydraulic diameter "
                     f"{m['hydraulic_diameter_mm']:.2f} mm, surface {m['specific_surface_m2_per_m3']:.0f} m2/m3"]
+            out += ["              WARNING: " + w for w in m.get("warnings", ())]
         if s.cad:
             c = s.cad
             dev = max(i["max_deviation_mm"] for i in c["patches"])
@@ -596,9 +659,14 @@ class Window(QtWidgets.QMainWindow):
                     f"fluid solid(s), saved in {os.path.normpath(c['folder'])}"]
             if c["lattice_solids"] > 1:
                 out += ["              WARNING: the lattice is in separate pieces, a lower porosity joins them"]
+            lost = c.get("closed_pocket_volume_mm3", 0) / c["region_volume_mm3"]
+            if lost > 0.01 * c["porosity"]:
+                out += [f"              WARNING: {100 * lost / c['porosity']:.0f} % of the open space is closed off and not "
+                        f"in fluid.step, the flow sees a porosity of {100 * (c['porosity'] - lost):.1f} %"]
         if s.surface is not None and s.surface_info:
             i = s.surface_info
-            out += [f"Surface mesh  {i['triangles']:,} triangles, closed: {'yes' if i['watertight'] else 'NO'}, crossing "
+            head = "STL surface   " if GEOMETRY_ONLY else "Surface mesh  "
+            out += [f"{head}{i['triangles']:,} triangles, closed: {'yes' if i['watertight'] else 'NO'}, crossing "
                     f"faces: {i['self_intersections']}, smallest angle {i['min_angle_deg']:.1f} deg, made with: "
                     f"{SURFACE_METHODS[i['method']]}"]
         if s.vol is not None and s.vol_stats:
@@ -644,6 +712,8 @@ def selftest(win, out, fluent=False):
     """Press every button once and save pictures. Used to test the program on a new computer."""
     win.setProperty("quiet", True)
     app = QtWidgets.QApplication.instance()
+    win.no_input = NoInput(win)
+    app.installEventFilter(win.no_input)
     os.makedirs(out, exist_ok=True)
     win.folder.setText(out)
     ok = []
@@ -670,6 +740,10 @@ def selftest(win, out, fluent=False):
     shot("0_preview")
     step("1_geometry", win.b_geo.click, lambda: win.s.geo is not None)
     step("2_cad", win.b_cad.click, lambda: win.s.cad is not None)
+    if GEOMETRY_ONLY:
+        step("3_save", win.b_save.click, lambda: os.path.exists(os.path.join(out, "report.json")) and
+             os.path.exists(os.path.join(out, "cad", "lattice.step")))
+        return _selftest_end(win, out, ok)
     win.surf.setCurrentIndex(win.surf.findData("cad"))
     step("3_surface", win.b_surf.click, lambda: win.s.surface_info.get("method") == "cad")
     if fluent and win.has_fluent:
@@ -677,6 +751,10 @@ def selftest(win, out, fluent=False):
     win.clip.setChecked(True)
     step("4_volume", win.b_vol.click, lambda: win.s.vol is not None)
     step("5_save", win.b_save.click, lambda: os.path.exists(os.path.join(out, "report.json")))
+    return _selftest_end(win, out, ok)
+
+
+def _selftest_end(win, out, ok):
     with open(os.path.join(out, "selftest.txt"), "w", encoding="utf-8") as fh:
         for n, g in ok:
             fh.write(f"{'PASS' if g else 'FAIL'}  {n}\n")

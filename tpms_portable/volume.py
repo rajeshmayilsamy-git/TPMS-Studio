@@ -116,7 +116,21 @@ def mesh_volume_inprocess(V, F, Z, names, params, log=print):
     gmsh.option.setNumber("Mesh.Optimize", 1 if params.get("optimize", True) else 0)
     gmsh.option.setNumber("Mesh.OptimizeNetgen", 1 if params.get("netgen", False) else 0)
     t0 = time.time()
-    gmsh.model.mesh.generate(3)
+    try:
+        gmsh.model.mesh.generate(3)
+    except Exception as e:
+        if alg != 10:
+            raise
+        # HXT refuses some surfaces whose facets come very close (tested: new shape B05 sheet, "two facets
+        # intersect" although no faces cross). Gmsh's Delaunay mesher is slower but accepts them.
+        log(f"[volume] HXT failed ({str(e).splitlines()[-1][:80]}), trying Gmsh Delaunay")
+        gmsh.model.mesh.clear([(3, t) for t in vol_tags])
+        gmsh.option.setNumber("Mesh.Algorithm3D", 1)
+        gmsh.model.mesh.generate(3)
+        if not any(len(gmsh.model.mesh.getElementsByType(4, t)[0]) for t in vol_tags):
+            raise RuntimeError("Gmsh could not fill this surface: two of its faces almost touch (usually where the "
+                               "lattice meets the duct wall at a grazing angle). Try another triangle size, "
+                               "a slightly different porosity or cell size, or the clean CAD surface.")
     log(f"[volume] gmsh 3D done in {time.time() - t0:.1f} s")
 
     ntags, coords, _ = gmsh.model.mesh.getNodes()

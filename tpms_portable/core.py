@@ -16,9 +16,11 @@ from .meshtools import (ZonedMesh, layer_positions, extrude_loops, add_cap, taub
                         find_self_intersections, repair_intersections, funique)
 from .struts import (STRUT_TYPES, STRUT_INFO, is_strut, strut_field, strut_porosity,
                      strut_radius_for_porosity)
+from . import newshapes
+from .newshapes import is_new
 
 TPMS_TYPES = ["gyroid", "schwarz_p", "diamond", "neovius", "iwp", "lidinoid"]
-LATTICE_TYPES = TPMS_TYPES + STRUT_TYPES       # strut lattices: see struts.py
+LATTICE_TYPES = TPMS_TYPES + newshapes.KINDS + STRUT_TYPES   # new shapes: newshapes/, struts: struts.py
 SHAPES = ["cylinder", "annulus", "cube", "cuboid", "sphere", "stl"]
 FILL_SHAPES = ["cylinder", "annulus", "cube", "cuboid"]
 
@@ -37,6 +39,7 @@ class TPMSParams:
     level_end: float = 0.4
     phase: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
     rotation: list = field(default_factory=lambda: [0.0, 0.0, 0.0])   # deg about x, y, z
+    anchor: list = field(default_factory=lambda: [0.0, 0.0, 0.0])     # radians, set by sync_anchor (new shapes)
 
 
 @dataclass
@@ -171,6 +174,8 @@ def pinch_warning(tp, margin=0.06):
     """Text when a surface of this lattice is close to or past a pinch level, else ''."""
     if is_strut(tp.kind):
         return ""
+    if is_new(tp.kind):
+        return newshapes.warning(tp.kind, tp.form)
     levels = [tp.level] + ([tp.level_end] if tp.grading != "none" else [])
     levels += [-t for t in levels] if tp.form == "sheet" else []
     span = max(PINCH[tp.kind]) - min(PINCH[tp.kind])
@@ -186,7 +191,22 @@ def pinch_warning(tp, margin=0.06):
 FSCALE = dict(gyroid=1.0, schwarz_p=1.0, diamond=1.0, neovius=4.0, iwp=2.0, lidinoid=0.5)
 
 
+def fscale(kind):
+    return newshapes.fscale(kind) if is_new(kind) else FSCALE[kind]
+
+
+def sync_anchor(p):
+    """New shapes that change with position: put their design block on the duct axis and in the middle
+    of the lattice length. No effect on the other lattices."""
+    tp = p.tpms
+    tp.anchor = (newshapes.anchor(tp.kind, tp.cell, get_region(p.shape).L) if is_new(tp.kind)
+                 else [0.0, 0.0, 0.0])
+    return p
+
+
 def tpms_eval(kind, X, Y, Z, grad=True):
+    if is_new(kind):
+        return newshapes.evaluate(kind, X, Y, Z, grad)
     sX, cX, sY, cY, sZ, cZ = np.sin(X), np.cos(X), np.sin(Y), np.cos(Y), np.sin(Z), np.cos(Z)
     if kind == "gyroid":
         f = sX * cY + sY * cZ + sZ * cX
@@ -251,9 +271,10 @@ def tpms_cell_coords(tp, x, y, z):
     xr = RT[0, 0] * x + RT[0, 1] * y + RT[0, 2] * z
     yr = RT[1, 0] * x + RT[1, 1] * y + RT[1, 2] * z
     zr = RT[2, 0] * x + RT[2, 1] * y + RT[2, 2] * z
-    X = k[0] * xr + 2 * np.pi * tp.phase[0]
-    Y = k[1] * yr + 2 * np.pi * tp.phase[1]
-    Z = k[2] * zr + 2 * np.pi * tp.phase[2]
+    a = getattr(tp, "anchor", None) or (0.0, 0.0, 0.0)
+    X = k[0] * xr + 2 * np.pi * tp.phase[0] + a[0]
+    Y = k[1] * yr + 2 * np.pi * tp.phase[1] + a[1]
+    Z = k[2] * zr + 2 * np.pi * tp.phase[2] + a[2]
     J = [k[i] * R[:, i] for i in range(3)]          # d(X_i)/dp as a vector
     return X, Y, Z, J
 
@@ -304,7 +325,7 @@ def tpms_solid_field(tp, x, y, z, region_len, region_rad, lateral=None):
     gz = fX * J[0][2] + fY * J[1][2] + fZ * J[2][2]
     gn = np.sqrt(gx * gx + gy * gy + gz * gz)
     kmin = 2 * np.pi / max(tp.cell)
-    gn = np.maximum(gn, 0.3 * kmin * FSCALE[tp.kind])
+    gn = np.maximum(gn, 0.3 * kmin * fscale(tp.kind))
     lev = level_at(tp, x, y, z, region_len, region_rad)
     if tp.form == "sheet":
         g = np.abs(f) - lev
@@ -313,12 +334,19 @@ def tpms_solid_field(tp, x, y, z, region_len, region_rad, lateral=None):
     return (g / gn).astype(np.float32)
 
 
+def _cell_sample(kind, n):
+    """One cell; for new shapes their whole design block (some change from cell to cell)."""
+    if is_new(kind):
+        return newshapes.sample(kind, max(12, n // 2))
+    s = (np.arange(n) + 0.5) / n * 2 * np.pi
+    return np.meshgrid(s, s, s, indexing="ij")
+
+
 def porosity_of_level(kind, form, level, n=48, fillet=0.5):
     """Porosity of an unclipped unit cell for a uniform level (fast estimate)."""
     if is_strut(kind):
         return strut_porosity(kind, level, fillet)
-    s = (np.arange(n) + 0.5) / n * 2 * np.pi
-    X, Y, Z = np.meshgrid(s, s, s, indexing="ij")
+    X, Y, Z = _cell_sample(kind, n)
     f = tpms_eval(kind, X, Y, Z, grad=False)
     if form == "sheet":
         return float(np.mean(np.abs(f) >= level))
@@ -328,8 +356,7 @@ def porosity_of_level(kind, form, level, n=48, fillet=0.5):
 def solve_level_for_porosity(kind, form, target, n=48, fillet=0.5):
     if is_strut(kind):
         return strut_radius_for_porosity(kind, target, fillet)
-    s = (np.arange(n) + 0.5) / n * 2 * np.pi
-    X, Y, Z = np.meshgrid(s, s, s, indexing="ij")
+    X, Y, Z = _cell_sample(kind, n)
     f = tpms_eval(kind, X, Y, Z, grad=False).ravel()
     if form == "sheet":
         # porosity = P(|f| >= t)  -> t = quantile of |f| at (1 - target)
@@ -409,6 +436,7 @@ def get_region(sp):
 def preview_lattice(p, target_points=160_000):
     """Fast coarse lattice surface for live preview (no cleaning, no smoothing).
     Returns (V, F, h) with outward normals; about 0.05 to 0.3 s."""
+    sync_anchor(p)
     from dataclasses import replace
     reg = get_region(p.shape)
     tp = p.tpms
@@ -583,6 +611,7 @@ def estimate_grid(p):
 
 def build_geometry(p, log=print, progress=lambda f, msg="": None):
     """Run the full geometry + surface pipeline. Returns GeometryResult."""
+    sync_anchor(p)
     t0 = time.time()
     R = GeometryResult()
     tp, sp, d, mp = p.tpms, p.shape, p.domain, p.mesh
@@ -944,8 +973,23 @@ def build_geometry(p, log=print, progress=lambda f, msg="": None):
         grid=dict(h=h, hz=float(hz), points=int(npts)),
         time_s=float(time.time() - t0),
     )
+    # two things that look fine in the picture but are not
+    lost = cleanup.get("trapped_pocket_volume", 0.0)
+    m["closed_space_fraction"] = float(lost / max(lost + porosity_vox * nreg * h * h * hz, 1e-12))
+    m["warnings"] = []
+    if m["closed_space_fraction"] > 0.01:
+        m["warnings"].append(
+            f"{100 * m['closed_space_fraction']:.0f} % of the open space is closed off, no flow reaches it. The STL and "
+            "the meshes count it as solid, lattice.step leaves it hollow.")
+    thin = float(np.nanpercentile(thk, 5))
+    if tp.form == "sheet" and not is_strut(tp.kind) and thin < 1.02 * h:
+        m["warnings"].append(
+            f"the thinnest walls ({thin:.2f} mm) are not thicker than the triangle size ({h:g} mm), so the fast surface "
+            f"can have holes in them. Use a triangle size of {np.floor(100 * thin / 1.3) / 100:.2f} mm or less.")
     R.metrics = m
     progress(1.0, "done")
+    for w in m["warnings"]:
+        log("[warn] " + w)
     log(f"[done] porosity {porosity_mesh:.4f} (voxel {porosity_vox:.4f}), fluid surface "
         f"{len(fm.F)} triangles, watertight={chk['watertight']}, {m['time_s']:.1f} s")
     return R

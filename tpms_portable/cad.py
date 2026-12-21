@@ -13,7 +13,8 @@ import time
 import numpy as np
 
 from . import cadpatch as cp
-from .core import FILL_SHAPES, Project, get_region, level_at, tpms_cell_coords, tpms_eval
+from .core import FILL_SHAPES, Project, get_region, level_at, sync_anchor, tpms_cell_coords, tpms_eval
+from .newshapes import is_new
 from .struts import is_strut
 
 
@@ -170,6 +171,7 @@ def start_gmsh(threads):
 def build(p, folder, threads=4):
     """Write lattice.step / fluid.step (+ fluid.brep for meshing, edges.npz for display) and cad.json."""
     check_supported(p)
+    sync_anchor(p)
     t0 = time.time()
     os.makedirs(folder, exist_ok=True)
     reg = get_region(p.shape)
@@ -181,12 +183,18 @@ def build(p, folder, threads=4):
     if any(p.tpms.rotation):
         cell[:] = cell.min()
     lo, hi = np.array([-reg.hx, -reg.hy, 0.0]), np.array([reg.hx, reg.hy, reg.L])
+    probes = []
+    if is_new(p.tpms.kind):
+        # the new shapes may change from cell to cell: test the layout all over the lattice
+        span = np.maximum(hi - lo - 1.5 * cell, 0)
+        probes = [lo + 0.1 * cell + span * np.array([a, b, c]) for a in (0, 1) for b in (0, 1) for c in (0, 0.5, 1)
+                  if (a, b, c) != (0, 0, 0)]
     err = None
     for attempt in range(3):
         progress(0.03, "patch layout")
         shells, info = [], []
         for G in level_functions(p, reg):
-            lay = cp.best_layout(G, lo + 0.1 * cell, cell, p.cad.tolerance, say, skip=attempt)
+            lay = cp.best_layout(G, lo + 0.1 * cell, cell, p.cad.tolerance, say, skip=attempt, probes=probes)
             step = cell / lay["n"]
             start = lo + 0.1 * cell + (np.array(lay["offset"]) - int(0.1 * lay["n"]) - 3) * step   # as tested
             r = cp.patches(G, start, hi + 2.5 * step, step)
@@ -331,7 +339,8 @@ def _solids(p, reg, inset, shells, info, folder, threads, t0):
                     raise TrimFailed(f"{k}.step reads back with {got:.6g} instead of {vol:.6g} mm3")
         res = dict(files=files, patches=info, faces=types, region_volume_mm3=v_reg, lattice_volume_mm3=v_sol,
                    fluid_volume_mm3=sum(fl[e] for e in keep), porosity=1 - v_sol / v_reg, porosity_formula=want, lattice_solids=len(solid),
-                   fluid_solids=len(keep), closed_pockets_left_out=len(pockets), read_back=check,
+                   fluid_solids=len(keep), closed_pockets_left_out=len(pockets),
+                   closed_pocket_volume_mm3=float(sum(fl[e] for e in pockets)), read_back=check,
                    time_s=time.time() - t0)
         with open(os.path.join(folder, "cad.json"), "w") as fh:
             json.dump(res, fh, indent=2)

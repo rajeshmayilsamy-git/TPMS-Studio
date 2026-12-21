@@ -13,6 +13,7 @@ import numpy as np
 from . import exporters as ex
 from . import fluent_io as fio
 from .core import Project, build_geometry, get_region
+from .edition import FOLDER, GEOMETRY_ONLY
 from .meshtools import ZonedMesh, collapse_bad_triangles, find_self_intersections, funique, triangle_quality
 from .volume import orthogonal_quality, run_subprocess
 from .worker import run_worker, stop_workers
@@ -30,7 +31,7 @@ FM_FILL = {"fm-poly": "poly", "fm-polyhex": "poly-hexcore"}
 
 def default_folder():
     docs = os.path.join(os.path.expanduser("~"), "Documents")
-    return os.path.join(docs if os.path.isdir(docs) else os.path.expanduser("~"), "TPMS_Studio")
+    return os.path.join(docs if os.path.isdir(docs) else os.path.expanduser("~"), FOLDER)
 
 
 def no_progress(f, m=""):
@@ -307,7 +308,7 @@ class Session:
     def export(self, items=None):
         if self.geo is None:
             raise RuntimeError("Build the geometry first.")
-        items = list(items or self.EXPORTS)
+        items = list(items or (["stl", "report"] if GEOMETRY_ONLY else self.EXPORTS))
         ax, out = self.p.export_axis, []
         m = self.surface
         if "stl" in items:

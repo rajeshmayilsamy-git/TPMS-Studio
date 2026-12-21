@@ -9,6 +9,7 @@ libs = [p for pat in ("gmsh-*.dll", "libgmsh*.so*", "libgmsh*.dylib")
 assert libs, "gmsh library not found"
 binaries = [(libs[0], ".")]
 datas = collect_data_files("pyvista") + collect_data_files("trimesh")
+datas += [(f, "tpms_portable/newshapes") for f in glob.glob(os.path.join(root, "tpms_portable", "newshapes", "*.json"))]
 hidden = (collect_submodules("tpms_portable") +
           collect_submodules("vtkmodules", filter=lambda n: not n.startswith(("vtkmodules.test", "vtkmodules.web", "vtkmodules.wx", "vtkmodules.tk", "vtkmodules.gtk"))) +
           ["gmsh", "skimage.measure", "scipy.sparse.csgraph"])

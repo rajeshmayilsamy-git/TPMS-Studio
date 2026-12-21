@@ -37,6 +37,10 @@ class NotManifold(RuntimeError):
     pass
 
 
+class NoSurface(RuntimeError):
+    """The block holds no part of the surface (possible where a new shape changes with position)."""
+
+
 def surface_nets(G, lo, hi, step):
     """Quads (corner ids) and corners near G = 0; normals point to G > 0.
     A grid box crossed by several separate pieces of surface gets one corner per piece
@@ -170,6 +174,8 @@ def patches(G, lo, hi, step, degree=4, keep=None, relax_iters=12):
     e = 1e-4 * float(min(step))
     lim = 0.35 * float(min(step))
     C, Q = surface_nets(G, np.asarray(lo, float), np.asarray(hi, float), np.asarray(step, float))
+    if len(Q) == 0:
+        raise NoSurface("no surface in this block")
     U, eid, fwd, cnt = edge_table(Q)
     if np.any(cnt > 2):
         raise NotManifold(f"{int(np.sum(cnt > 2))} edges shared by more than two patches")
@@ -312,22 +318,33 @@ def subset(res, mask):
 OFFSETS = [(-.37, -.41, -.43), (-.5, -.5, -.5), (-.25, -.25, -.25), (-.12, -.31, -.77), (-.02, -.03, -.04)]
 
 
-def best_layout(G, lo, cell, tol, log=print, skip=0):
+def best_layout(G, lo, cell, tol, log=print, skip=0, probes=()):
     """Coarsest patch grid (per unit cell) that follows G = 0 within tol and has smooth seams.
     Tested on a block of 1.5 cells, which shows every local shape of a periodic surface.
+    probes: more corners of test blocks, for surfaces that change from cell to cell (the same patch grid
+    is tested there, so the layout must work in every block).
     skip: ignore that many good layouts (used when a trim failed and another one is tried)."""
     cell = np.asarray(cell, float)
     best = None
     for n in (5, 6, 7, 8, 10, 12, 14, 16):
         step = cell / n
+        shifts = [np.zeros(3)] + [np.round((np.asarray(q) - lo) / step) * step for q in probes]
         for o in OFFSETS:
-            start = np.asarray(lo) + np.array(o) * step
-            try:
-                r = patches(G, start, start + 1.5 * cell, step)
-            except NotManifold:
-                continue
-            dev, rms = deviation(G, r[6], 1e-4 * float(step.min()))
-            jump, _ = normal_jump(r[1], r[3], r[4], r[6])
+            dev = jump = 0.0
+            for sh in shifts:
+                start = np.asarray(lo) + np.array(o) * step + sh
+                try:
+                    r = patches(G, start, start + 1.5 * cell, step)
+                except NoSurface:
+                    continue                     # nothing to check in this block
+                except NotManifold:
+                    dev = np.inf
+                    break
+                d1, _ = deviation(G, r[6], 1e-4 * float(step.min()))
+                j1, _ = normal_jump(r[1], r[3], r[4], r[6])
+                dev, jump = max(dev, d1), max(jump, j1)
+                if not np.isfinite(dev + jump) or dev >= tol or jump >= 30:
+                    break
             if not np.isfinite(dev + jump):
                 continue
             if dev < tol and jump < 15:

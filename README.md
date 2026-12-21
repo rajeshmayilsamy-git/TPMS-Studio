@@ -31,6 +31,25 @@ Zones: `inlet`, `outlet`, `wall_domain`, `wall_lattice`.
 **No Fluent here, but on another computer?** Step 5 also writes `fluent_meshing_kit`: the surface and a ready journal.
 `HOW_TO.txt` in that folder has the command.
 
+## New shapes (experimental)
+
+The Lattice list also has 50 new shapes, at the bottom in five families (A to E): blends of two TPMS, hybrids that
+change from one type to another along the flow, Fourier mixes, warped (bent or twisted) cells, and combinations.
+Hover over a name to see the idea. After you pick one, the info line says how it did in the tests.
+
+- Each one was tested in a 20 mm tube, cell 10 mm, 75 % porosity, sheet and network (100 cases).
+- All 100 give a closed fast surface and a Gmsh volume mesh. Most at triangle size 0.3 mm. C03, E08, B06, B07 and C01
+  sheets have walls thinner than 0.3 mm and need 0.2 mm (E08: 0.13 mm), otherwise the walls get holes. The program
+  warns about this.
+- 47 of 100 give clean CAD. The other 53 have detail too fine for the smooth patches, so clean CAD stops with a
+  message. Use the fast surface for those, or try another porosity or cell size.
+- **Not good for flow:** C10, C03 and A03 sheets close off 47, 27 and 18 % of their open space. In C10 the flow
+  sees 40 % porosity when you ask for 75 %. The others close off 4 % or less. The program warns above 1 %.
+- A05, C09 and E05 networks come out as separate lattice pieces.
+- The porosity is set over the whole design block of the shape. The tube cuts only part of it, so the porosity you get
+  is usually about 1 point off, and up to 4. The results show the real value.
+- In Fluent Meshing only A08 sheet and D03 network were tried (poly mesh, works). No flow was solved on any of them.
+
 ## How the clean CAD is made
 
 - The exact surface is covered with smooth patches (degree 4) that share their edges, so there are no gaps.
@@ -49,6 +68,8 @@ Zones: `inlet`, `outlet`, `wall_domain`, `wall_lattice`.
 - The worst cells sit where the lattice meets the duct wall at a sharp angle. The window shows Fluent's own quality
   measure. Gmsh tetrahedra have a few flat cells there (2 to 12 of 300,000 below 0.01). In Fluent, run
   `/mesh/polyhedra/convert-domain` first: in the test this raised the minimum from 0.0015 to 0.126.
+- Gmsh can stop with "Two facets intersect" when the lattice touches the duct wall at a grazing angle (seen for
+  diamond network in a 15 x 15 mm duct at triangle size 0.3). A slightly smaller triangle size (0.25) fixed it.
 - The program makes the mesh. It does not set up or run the flow solution.
 
 ## Command line
@@ -79,10 +100,13 @@ Cell 10 mm, shapes of 15 to 25 mm, porosity 60 to 85 %. Also a gyroid tube 25 x 
 | `lattice.step` and `fluid.step` in SpaceClaim 2024 R1 | open as closed solids with the same volume |
 | Fluent poly, 3 prism layers | min orthogonal quality 0.03 to 0.10 |
 | Fluent poly-hexcore, 3 prism layers | 0.11 |
+| 50 new shapes, sheet and network (100 cases) | 100 mesh with Gmsh (5 need a finer triangle size), 47 give clean CAD |
+| New shapes A08 sheet and D03 network, Fluent poly | 425,190 and 297,536 cells, min orthogonal quality 0.066 and 0.065 |
 | Packed Windows program, no Python, folder name with spaces and accents | all steps pass, with and without Fluent meshing |
 
 Not tested: Linux and Mac, a second physical computer, other Ansys versions, SolidWorks, larger lattices as clean
-CAD, a converged flow solution on these meshes.
+CAD, a converged flow solution on these meshes,
+the other 48 new shapes in Fluent Meshing.
 
 ## Licence
 

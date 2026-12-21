@@ -9,6 +9,7 @@ import sys
 import time
 
 from .core import LATTICE_TYPES, SHAPES, Project, solve_level_for_porosity
+from .edition import GEOMETRY_ONLY
 from .session import Session
 
 
@@ -35,7 +36,7 @@ def main(argv=None):
     a.add_argument("--porosity", type=float)
     a.add_argument("--shape", choices=[s for s in SHAPES if s != "stl"])
     a.add_argument("--size", type=float, nargs="+", help="diameter length | side | width height length")
-    a.add_argument("--steps", default="geometry,cad,surface,volume,export")
+    a.add_argument("--steps", default="geometry,cad,export" if GEOMETRY_ONLY else "geometry,cad,surface,volume,export")
     a.add_argument("--set", action="append", default=[], metavar="group.name=value")
     n = a.parse_args(argv)
     p = Project.load(n.project) if n.project else Project()
