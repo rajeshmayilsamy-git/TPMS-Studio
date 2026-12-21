@@ -35,11 +35,11 @@ Windows may show "Windows protected your PC" the first time, because the program
 
 - Clean CAD is refused where the surface is about to pinch (very thin necks). Change the porosity, or use the STL.
 - Clean CAD is for the surface lattices (TPMS and the new shapes). Strut lattices: STL only.
-- New shapes: 47 of 100 (50 shapes, sheet and network) give clean CAD in the tests. The rest have detail too fine
+- New shapes: 43 of 92 cases (42 shapes as sheet and network, 8 as network only) give clean CAD in the tests. The rest have detail too fine
   for the patches and stop with a message; the STL still works. The porosity of a new shape is set over its whole
   design block, so in a tube it is usually about 1 point off, and up to 4. The results show the real value.
-- C10, C03 and A03 sheets close off 47, 27 and 18 % of their open space: not good for flow. C03, E08, B06, B07 and C01
-  sheets have very thin walls and need a triangle size of 0.2 mm or less for a correct STL. The program warns about both.
+- 8 of the 50 new shapes come as network only: their sheet form had walls too thin, or closed off a large part of the
+  open space. The program warns about both if it happens with other settings.
 - CAD time grows faster than the size: about 30 s for a 20 x 20 mm tube with 10 mm cells, several minutes for
   larger ones or for the more complex new shapes.
 
@@ -64,7 +64,7 @@ Windows may show "Windows protected your PC" the first time, because the program
 | What | Result |
 |---|---|
 | Clean CAD, 6 TPMS types, sheet and network | works, within 1 to 8 micrometres, porosity equal to the formula within 0.2 % |
-| 50 new shapes, sheet and network (100 cases) | 47 give clean CAD, all give a closed STL (5 need a finer triangle size) |
+| 50 new shapes, sheet and network (92 cases) | 43 give clean CAD, all give a closed STL |
 | Self-test, source code and packed Windows program | geometry, clean CAD, save: all pass |
 
 Not tested: Linux and Mac, a second physical computer, SolidWorks.

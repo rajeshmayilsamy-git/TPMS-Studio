@@ -21,14 +21,6 @@
   "mesh": true,
   "notes": []
  },
- "A03_sheet": {
-  "cad": true,
-  "mesh": true,
-  "notes": [
-   "18 % of the open space is closed off (no flow reaches it, powder stays inside when printed)",
-   "clean CAD is slow (11 min for the test tube)"
-  ]
- },
  "A03_network": {
   "cad": true,
   "mesh": true,
@@ -153,29 +145,17 @@
   "mesh": true,
   "notes": []
  },
- "B06_sheet": {
-  "cad": false,
-  "mesh": true,
-  "notes": [
-   "very thin walls (down to 0.26 mm): needs triangle size 0.2 mm or less"
-  ]
- },
  "B06_network": {
   "cad": false,
   "mesh": true,
   "notes": []
  },
- "B07_sheet": {
-  "cad": false,
-  "mesh": true,
-  "notes": [
-   "very thin walls (down to 0.29 mm): needs triangle size 0.2 mm or less"
-  ]
- },
  "B07_network": {
   "cad": false,
   "mesh": true,
-  "notes": []
+  "notes": [
+   "25 % of the open space is a dead end (open to the inlet or the outlet only)"
+  ]
  },
  "B08_sheet": {
   "cad": false,
@@ -224,15 +204,6 @@
   "mesh": true,
   "notes": []
  },
- "C03_sheet": {
-  "cad": true,
-  "mesh": true,
-  "notes": [
-   "27 % of the open space is closed off (no flow reaches it, powder stays inside when printed)",
-   "clean CAD is slow (13 min for the test tube)",
-   "very thin walls (down to 0.26 mm): needs triangle size 0.2 mm or less"
-  ]
- },
  "C03_network": {
   "cad": false,
   "mesh": true,
@@ -262,22 +233,6 @@
   "cad": true,
   "mesh": true,
   "notes": []
- },
- "B05_sheet": {
-  "cad": false,
-  "mesh": true,
-  "notes": [
-   "the fast surface at triangle size 0.3 mm could not be volume meshed (faces almost touch at the wall); 0.25 and 0.35 mm work",
-   "clean CAD did not finish in 30 min (29,000 patches)"
-  ]
- },
- "C01_sheet": {
-  "cad": true,
-  "mesh": true,
-  "notes": [
-   "clean CAD works (22 min), but the Gmsh surface on it had a gap: mesh the fast surface",
-   "very thin walls (down to 0.3 mm): needs triangle size 0.2 mm or less"
-  ]
  },
  "C06_network": {
   "cad": true,
@@ -316,13 +271,6 @@
   "mesh": true,
   "notes": [
    "lattice is 5 separate solids"
-  ]
- },
- "C10_sheet": {
-  "cad": true,
-  "mesh": true,
-  "notes": [
-   "47 % of the open space is closed off (no flow reaches it, powder stays inside when printed)"
   ]
  },
  "C10_network": {
@@ -503,14 +451,6 @@
   "cad": false,
   "mesh": true,
   "notes": []
- },
- "E08_sheet": {
-  "cad": false,
-  "mesh": true,
-  "notes": [
-   "4 % of the open space is closed off (no flow reaches it, powder stays inside when printed)",
-   "very thin walls (down to 0.17 mm): needs triangle size 0.13 mm or less"
-  ]
  },
  "E08_network": {
   "cad": false,

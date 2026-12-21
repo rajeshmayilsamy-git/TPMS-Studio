@@ -337,6 +337,11 @@ class Window(QtWidgets.QMainWindow):
     def _kind_changed(self, *_):
         for w_ in self.rows["form"]:
             w_.setVisible(not is_strut(self.kind.currentData()))
+        ok = newshapes.forms(self.kind.currentData())
+        for i in range(self.form.count()):
+            self.form.model().item(i).setEnabled(self.form.itemData(i) in ok)
+        if self.form.currentData() not in ok:
+            self.form.setCurrentIndex(self.form.findData(ok[0]))
         self.changed()
 
     def _shape_changed(self, *_):
