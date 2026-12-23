@@ -48,8 +48,8 @@ Hover over a name to see the idea. After you pick one, the info line says how it
 - Eight more shapes (A03, B05, B06, B07, C01, C03, C10, E08) were taken out because their sheet form did not mesh
   properly or closed off a large part of the open space. So the numbering has gaps.
 - A05, C09 and E05 networks come out as separate lattice pieces.
-- The porosity is set over the whole design block of the shape. The tube cuts only part of it, so the porosity you get
-  is usually about 1 point off, and up to 4. The results show the real value.
+- The porosity is solved for the real tube or duct, also where the wall cuts the cells: 74.0 to 75.8 % for 75 % asked, in 92
+  cases. The results show the real value.
 - In Fluent Meshing only A08 sheet and D03 network were tried (poly mesh, works). No flow was solved on any of them.
 
 ## How the clean CAD is made

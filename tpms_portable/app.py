@@ -12,8 +12,8 @@ from pyvistaqt import QtInteractor
 
 from . import __version__
 from . import fluent_io as fio
-from .core import (Project, estimate_grid, get_region, pinch_warning, porosity_of_level, preview_lattice,
-                   solve_level_for_porosity)
+from .core import (Project, estimate_grid, get_region, pinch_warning, level_in_region, porosity_in_region,
+                   preview_lattice)
 from .session import MESH_TYPES, SURFACE_METHODS, Session, default_folder
 from .struts import is_strut
 from . import newshapes
@@ -394,13 +394,14 @@ class Window(QtWidgets.QMainWindow):
         t, sh, d = p.tpms, p.shape, p.domain
         t.kind, t.form = self.kind.currentData(), self.form.currentData()
         t.cell = [self.cell.value()] * 3
-        key = (t.kind, t.form, self.por.value())
-        if getattr(self, "_lev", (None,))[0] != key:
-            self._lev = (key, solve_level_for_porosity(t.kind, t.form, self.por.value() / 100, fillet=t.fillet))
-        t.level = t.level_end = self._lev[1]
         sh.shape = self.shape.currentData()
         sh.diameter, sh.inner_diameter = self.dia.value(), self.din.value()
         sh.width, sh.height, sh.length = self.w.value(), self.hgt.value(), self.len.value()
+        key = (t.kind, t.form, t.cell[0], self.por.value(), sh.shape, sh.diameter, sh.inner_diameter, sh.width, sh.height,
+               sh.length)
+        if getattr(self, "_lev", (None,))[0] != key:
+            self._lev = (key, level_in_region(p, self.por.value() / 100))
+        t.level = t.level_end = self._lev[1]
         d.inlet_ext, d.outlet_ext = self.up.value(), self.down.value()
         p.mesh.h = self.h.value()
         d.mode = "embedded" if sh.shape == "sphere" else "fill"
@@ -433,7 +434,7 @@ class Window(QtWidgets.QMainWindow):
                        (self.down, p.domain.outlet_ext), (self.h, p.mesh.h), (self.ssize, p.surface.size),
                        (self.vmax, p.volume.max_size), (self.layers, p.fluent.fm_layers),
                        (self.aspect, p.fluent.fm_first_aspect), (self.growth, p.fluent.fm_layer_growth),
-                       (self.por, 100 * porosity_of_level(t.kind, t.form, t.level, fillet=t.fillet))):
+                       (self.por, 100 * porosity_in_region(p))):
             wdg.setValue(v)
         self._loading = False
         self.s.p = p
