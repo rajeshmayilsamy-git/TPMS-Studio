@@ -469,6 +469,7 @@ class Window(QtWidgets.QMainWindow):
             warn.append(f"Triangle size is coarse for this cell, use {min(t.cell) / 25:.2g} mm or less.")
         warn = " ".join(w_ for w_ in warn if w_)
         self.info.setText(txt + (f"<br><span style='color:#b3261e'>{warn}</span>" if warn else ""))
+        self.info.setMinimumHeight(self.info.heightForWidth(self.info.width()))     # else a long note can lose a line
         self._pv = pv.PolyData(V, np.hstack([np.full((len(F), 1), 3), F]).ravel()) if len(F) else None
         self._set_views("preview")
         self._enable()
