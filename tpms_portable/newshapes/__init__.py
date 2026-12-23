@@ -46,6 +46,12 @@ def label(kind):
     return f"{s['id']}  {s['name']}"
 
 
+def stl_only(kind):
+    """True when clean CAD worked in neither form in the tests."""
+    t = [TESTS.get(f"{SHAPES[kind]['id']}_{f}") for f in ("sheet", "network")]
+    return all(t) and not any(x["cad"] for x in t)
+
+
 def evaluate(kind, X, Y, Z, grad=True):
     f = SHAPES[kind]["f"]
     v = f(X, Y, Z)

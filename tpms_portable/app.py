@@ -94,7 +94,8 @@ def kind_combo():
         c.model().item(c.count() - 1).setEnabled(False)
         for k, s in newshapes.SHAPES.items():
             if s["id"][0] == fam:
-                c.addItem("   " + newshapes.label(k), k)
+                only = "  (STL only)" if GEOMETRY_ONLY and newshapes.stl_only(k) else ""
+                c.addItem("   " + newshapes.label(k) + only, k)
                 c.setItemData(c.count() - 1, s["idea"], QtCore.Qt.ToolTipRole)
     return c
 
@@ -107,6 +108,11 @@ def new_shape_note(kind, form):
         cad = ""
     elif t.get("cad"):
         cad = "Test (tube 20 mm, cell 10 mm, 75 %): clean CAD worked."
+    elif GEOMETRY_ONLY:
+        other = "network" if form == "sheet" else "sheet"
+        cad = ("<b>STL only</b>: in the test (tube 20 mm, cell 10 mm, 75 %) this form gave no clean CAD (STEP), its detail "
+               "is too fine. Build geometry, then Save all files gives the STL."
+               + ("" if newshapes.stl_only(kind) else f" The {other} form does give STEP."))
     else:
         cad = ("Test (tube 20 mm, cell 10 mm, 75 %): clean CAD was refused (detail too fine for the patches), "
                "the fast surface meshed. Another porosity may work." if t.get("mesh") else
