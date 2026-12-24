@@ -28,6 +28,11 @@ Windows may show "Windows protected your PC" the first time, because the program
 
 Zones: `inlet`, `outlet`, `wall_domain`, `wall_lattice`.
 
+**Fluent mesh not fit to solve?** Where the lattice meets the wall in a thin wedge, prism layers can be crushed flat. The
+program then tries up to five more times with finer triangles (down to 0.8 of your size, fast surface only) and
+fewer prism layers. Your settings stay as they are; the results say what was used. Each try takes one to three minutes
+on a small tube, and Stop works at any time. With fewer layers, be careful with heat transfer or fast flow.
+
 **No Fluent here, but on another computer?** Step 5 also writes `fluent_meshing_kit`: the surface and a ready journal.
 `HOW_TO.txt` in that folder has the command.
 
@@ -48,6 +53,14 @@ Hover over a name to see the idea. After you pick one, the info line says how it
 - Eight more shapes (A03, B05, B06, B07, C01, C03, C10, E08) were taken out because their sheet form did not mesh
   properly or closed off a large part of the open space. So the numbering has gaps.
 - A05, C09 and E05 networks come out as separate lattice pieces.
+- **Good flow:** 9 shapes are marked "(good flow)" in the list: C05, C06, C09, D03, D09, D10, E04, E06 and E07. All 42
+  networks were solved in Fluent (tube 20 mm, cell 10 mm, 75 %, water at 0.5 and 5 mm/s, laminar). These 9 beat both
+  the gyroid and the diamond network by more than 10 % in permeability x (area per volume)^2, so less pressure drop
+  for the same area. Mixing, heat transfer, other tube sizes and the sheet form were not compared (only A08 sheet was
+  solved, it did not beat the gyroid sheet). The score favours shapes with straight open holes, and D09 and D10 have one
+  wide channel of about 10 mm, so check them for your own size.
+- **Fluent meshes:** at 0.3 mm triangles and 3 prism layers, 30 of the 42 networks give a good polyhedral mesh at once.
+  Nine need slightly finer triangles and three (E05, E07, E09) also fewer prism layers. The program tries this by itself, see below.
 - The porosity is solved for the real tube or duct, also where the wall cuts the cells: 74.0 to 75.8 % for 75 % asked, in 92
   cases. The results show the real value.
 - In Fluent Meshing only A08 sheet and D03 network were tried (poly mesh, works). No flow was solved on any of them.
@@ -103,12 +116,11 @@ Cell 10 mm, shapes of 15 to 25 mm, porosity 60 to 85 %. Also a gyroid tube 25 x 
 | Fluent poly, 3 prism layers | min orthogonal quality 0.03 to 0.10 |
 | Fluent poly-hexcore, 3 prism layers | 0.11 |
 | 42 new shapes, sheet and network (84 cases) | 84 mesh with Gmsh, 41 give clean CAD |
-| New shapes A08 sheet and D03 network, Fluent poly | 425,190 and 297,536 cells, min orthogonal quality 0.066 and 0.065 |
+| 42 new shapes, network, Fluent poly | all mesh (12 need the automatic retry) and give a converged laminar flow |
 | Packed Windows program, no Python, folder name with spaces and accents | all steps pass, with and without Fluent meshing |
 
 Not tested: Linux and Mac, a second physical computer, other Ansys versions, SolidWorks, larger lattices as clean
-CAD, a converged flow solution on these meshes,
-the other 40 new shapes in Fluent Meshing.
+CAD, turbulent flow or heat transfer on these meshes, new shapes in sheet form in Fluent (except A08).
 
 ## Licence
 

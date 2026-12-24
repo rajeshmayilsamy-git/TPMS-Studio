@@ -95,7 +95,7 @@ def kind_combo():
         for k, s in newshapes.SHAPES.items():
             if s["id"][0] == fam:
                 only = "  (STL only)" if GEOMETRY_ONLY and newshapes.stl_only(k) else ""
-                c.addItem("   " + newshapes.label(k) + only, k)
+                c.addItem("   " + newshapes.label(k) + ("  (good flow)" if newshapes.good_flow(k) else "") + only, k)
                 c.setItemData(c.count() - 1, s["idea"], QtCore.Qt.ToolTipRole)
     return c
 
@@ -119,7 +119,8 @@ def new_shape_note(kind, form):
                "Test (tube 20 mm, cell 10 mm, 75 %): meshing failed.")
     if t.get("notes"):
         cad += " Note: " + "; ".join(t["notes"]) + "."
-    return f"{s['name']}: {s['idea']}<br>{cad}"
+    flow = newshapes.flow_note(kind, form)
+    return f"{s['name']}: {s['idea']}<br>{cad}" + (f"<br>{flow}" if flow else "")
 
 
 class Window(QtWidgets.QMainWindow):
@@ -679,6 +680,8 @@ class Window(QtWidgets.QMainWindow):
                     f"{SURFACE_METHODS[i['method']]}"]
         if s.vol is not None and s.vol_stats:
             out += ["Volume mesh   " + s.vol_stats["summary"]]
+            if s.vol_stats.get("note"):
+                out += ["              NOTE: " + s.vol_stats["note"]]
             if s.vol_stats.get("warning"):
                 out += ["              WARNING: " + s.vol_stats["warning"]]
         self.results.setPlainText("\n".join(out))
